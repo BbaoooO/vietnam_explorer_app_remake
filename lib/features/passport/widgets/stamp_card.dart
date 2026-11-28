@@ -17,22 +17,25 @@ class StampCard extends StatelessWidget {
         ),
       ),
     );
-    final asset = stamp.fallbackAsset;
-    final fallback = asset == null || asset.isEmpty
-        ? placeholder
-        : Image.asset(
-            asset,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => placeholder,
-          );
-    if (stamp.imageUrl.isEmpty) return fallback;
-    return Image.network(
-      stamp.imageUrl,
+    Widget networkPhoto() {
+      if (stamp.imageUrl.isEmpty) return placeholder;
+      return Image.network(
+        stamp.imageUrl,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        frameBuilder: (_, child, frame, _) =>
+            frame == null ? placeholder : child,
+        errorBuilder: (_, _, _) => placeholder,
+      );
+    }
+
+    final asset = stamp.photoAsset;
+    if (asset == null || asset.isEmpty) return networkPhoto();
+    return Image.asset(
+      asset,
       fit: BoxFit.cover,
       excludeFromSemantics: true,
-      frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
-      errorBuilder: (_, _, _) => fallback,
+      errorBuilder: (_, _, _) => networkPhoto(),
     );
   }
 
