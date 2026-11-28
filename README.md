@@ -34,3 +34,7 @@ amount and booking reference. The QR is compatible with bank apps and can
 be used to initiate a real transfer. For the demo, press **Check status**
 under the QR to save the booking locally. The app does not verify payment
 or mark the order as paid.
+
+## Passport photo credits
+
+Passport photos are bundled by place ID for offline display. See the [source, creator, and license for each photo](assets/places/ATTRIBUTION.md).

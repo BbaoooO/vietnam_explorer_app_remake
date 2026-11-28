@@ -35,6 +35,8 @@ class TourismPlace {
 
   bool get hasImage => imageFile.trim().isNotEmpty;
 
+  String get passportPhotoAsset => 'assets/places/$id.webp';
+
   String get normalizedImageFile {
     return imageFile
         .trim()
