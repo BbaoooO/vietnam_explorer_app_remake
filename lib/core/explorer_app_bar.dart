@@ -19,12 +19,16 @@ class ExplorerAppBar extends StatelessWidget implements PreferredSizeWidget{
           size: 28,
           ),
           const SizedBox(width: 8), // khoảng cách giữa icon và text
-          Text(
-            'Vietnam Explorer',
-            style: TextStyle(
-              color: context.brand,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+          Flexible(
+            child: Text(
+              'Vietnam Explorer',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: context.brand,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

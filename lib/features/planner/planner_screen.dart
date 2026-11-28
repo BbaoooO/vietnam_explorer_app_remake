@@ -3,12 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_nav.dart';
 import '../../core/explorer_app_bar.dart';
+import '../../core/models/experience_booking.dart';
 import '../../core/models/travel_records.dart';
 import '../../core/models/tourism_place.dart';
+import '../../theme/app_theme.dart';
 import '../map/models/place_selection.dart';
 import '../map/widgets/map_place_picker.dart';
 import '../../core/providers/app_settings.dart';
 import '../../core/providers/travel_data.dart';
+import 'widgets/planner_overview.dart';
 
 String _dayKey(DateTime day) => day.toIso8601String().substring(0, 10);
 
@@ -85,8 +88,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ticketsToDetach: result.ticketsToDetach,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Trip updated.')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Trip updated.')));
     });
   }
 
@@ -139,6 +143,17 @@ class _PlannerScreenState extends State<PlannerScreen> {
     await _write(() => data.deleteTrip(trip.id));
   }
 
+  Future<void> _addTicket(Trip trip, ExperienceBooking ticket) async {
+    final data = context.read<TravelData>();
+    await _write(() async {
+      await data.addBookingToTrip(ticket.id, trip.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${ticket.title} added to ${trip.title}.')),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<TravelData>();
@@ -150,7 +165,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final activities = data.activities
         .where((item) => item.tripId == trip?.id)
         .toList();
+    final availableTickets =
+        data.bookings.where((ticket) => ticket.tripId == null).toList()
+          ..sort((a, b) {
+            final byDay = a.day.compareTo(b.day);
+            return byDay == 0 ? a.minute.compareTo(b.minute) : byDay;
+          });
+    final completedCount = activities.where((item) => item.completed).length;
+    final dates = MaterialLocalizations.of(context);
+    final tripBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.hairline),
+    );
     return Scaffold(
+      backgroundColor: context.pageBg,
       appBar: const ExplorerAppBar(),
       floatingActionButton: trip == null
           ? null
@@ -158,17 +186,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
               onPressed: _busy ? null : () => _editActivity(trip),
               icon: const Icon(Icons.add),
               label: const Text('Add activity'),
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
             ),
       body: ValueListenableBuilder<PlanDraft?>(
         valueListenable: navigation.plannerDraft,
         builder: (context, draft, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           children: [
-            Text(
-              'Trip itinerary',
-              style: Theme.of(context).textTheme.headlineSmall,
+            PlannerOverview(
+              trip: trip,
+              activityCount: activities.length,
+              completedCount: completedCount,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             if (draft != null)
               Card(
                 child: ListTile(
@@ -210,7 +241,16 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       key: ValueKey(trip.id),
                       initialValue: trip.id,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Trip'),
+                      decoration: InputDecoration(
+                        labelText: 'Trip',
+                        filled: true,
+                        fillColor: context.surfaceBg,
+                        border: tripBorder,
+                        enabledBorder: tripBorder,
+                        focusedBorder: tripBorder.copyWith(
+                          borderSide: BorderSide(color: context.brand),
+                        ),
+                      ),
                       items: [
                         for (final entry in data.trips)
                           DropdownMenuItem(
@@ -228,18 +268,18 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   ),
                   IconButton(
                     tooltip: 'Edit trip',
+                    color: context.brand,
                     onPressed: _busy ? null : () => _editTrip(trip),
                     icon: const Icon(Icons.edit_outlined),
                   ),
                   IconButton(
                     tooltip: 'Delete trip',
+                    color: context.inkMuted,
                     onPressed: _busy ? null : () => _deleteTrip(trip),
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text('${trip.startDay} → ${trip.endDay}'),
             ],
             Align(
               alignment: Alignment.centerLeft,
@@ -247,25 +287,78 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 onPressed: _busy ? null : _createTrip,
                 icon: const Icon(Icons.add),
                 label: const Text('Create trip'),
+                style: TextButton.styleFrom(foregroundColor: context.brand),
               ),
             ),
-            const SizedBox(height: 8),
-            if (activities.isEmpty)
-              Text(
-                trip == null
-                    ? 'You have no trips yet.'
-                    : 'This trip has no activities yet.',
-              ),
-            for (var i = 0; i < activities.length; i++) ...[
-              if (i == 0 || activities[i - 1].day != activities[i].day)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                  child: Text(
-                    activities[i].day,
-                    style: Theme.of(context).textTheme.titleMedium,
+            const SizedBox(height: 12),
+            PlannerTicketShelf(
+              tickets: availableTickets,
+              trip: trip,
+              busy: _busy,
+              onAdd: trip == null ? null : (ticket) => _addTicket(trip, ticket),
+            ),
+            if (trip != null) ...[
+              const SizedBox(height: 20),
+              Text('Itinerary', style: Theme.of(context).textTheme.titleLarge),
+              TweenAnimationBuilder<double>(
+                key: ValueKey(trip.id),
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                builder: (context, value, child) => Opacity(
+                  opacity: value,
+                  child: Transform.translate(
+                    offset: Offset(0, 8 * (1 - value)),
+                    child: child,
                   ),
                 ),
-              _activityTile(context, data, navigation, trip!, activities[i]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (activities.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Add an activity or ticket to start this itinerary.',
+                          style: TextStyle(color: context.inkMuted),
+                        ),
+                      ),
+                    for (var i = 0; i < activities.length; i++) ...[
+                      if (i == 0 || activities[i - 1].day != activities[i].day)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 12, 0, 8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.event_outlined,
+                                size: 18,
+                                color: context.brand,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  dates.formatFullDate(
+                                    DateTime.parse(activities[i].day),
+                                  ),
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      _activityTile(
+                        context,
+                        data,
+                        navigation,
+                        trip,
+                        activities[i],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ],
         ),
@@ -283,7 +376,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final time = TimeOfDay(hour: item.minute ~/ 60, minute: item.minute % 60);
     final target = item.target;
     final settings = context.watch<AppSettings>();
-    return Card(
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+    return AnimatedContainer(
+      key: ValueKey(item.id),
+      duration: duration,
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: item.completed ? context.softBg : context.surfaceBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: item.completed
+              ? context.brand.withAlpha(90)
+              : context.hairline,
+        ),
+      ),
       child: ListTile(
         leading: Checkbox(
           value: item.completed,
@@ -293,7 +401,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   final done = value ?? false;
                   await data.setActivityCompleted(item.id, done);
                   if (!mounted || !done) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  ScaffoldMessenger.of(this.context).showSnackBar(
                     SnackBar(
                       content: Text(
                         target == null
@@ -304,16 +412,21 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   );
                 }),
         ),
-        title: Text(item.title),
-        subtitle: Text(
-          [
-            time.format(context),
-            if (item.costVnd != null && item.bookingId == null)
-              settings.format(item.costVnd!),
-            if (item.bookingId != null)
-              'Ticket price: ${settings.format(item.costVnd ?? 0)}',
-            if (item.notes.isNotEmpty) item.notes,
-          ].join(' · '),
+        title: Text(item.title, style: Theme.of(context).textTheme.titleSmall),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                time.format(context),
+                if (item.costVnd case final cost?) settings.format(cost),
+                if (item.bookingId != null) 'Ticket',
+              ].join(' · '),
+              style: TextStyle(color: context.brand),
+            ),
+            if (item.notes.isNotEmpty)
+              Text(item.notes, style: TextStyle(color: context.inkMuted)),
+          ],
         ),
         trailing: PopupMenuButton<String>(
           enabled: !_busy,
