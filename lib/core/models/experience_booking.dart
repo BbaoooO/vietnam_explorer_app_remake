@@ -5,28 +5,51 @@ class BookableExperience {
     required this.id,
     required this.title,
     required this.placeId,
+    required this.locationLabel,
     required this.priceVnd,
     required this.startMinutes,
     required this.maxGuests,
   });
 
-  static const lanternNightWalkTitle = 'Lantern Night Walk';
+  static const haLongCruise = BookableExperience(
+    id: 'ha_long_cruise',
+    title: 'Ha Long Cruise',
+    placeId: 'ti_top_island',
+    locationLabel: 'Ha Long Bay',
+    priceVnd: 2400000,
+    startMinutes: [690, 720],
+    maxGuests: 8,
+  );
 
   static const lanternNightWalk = BookableExperience(
     id: 'lantern_night_walk',
-    title: lanternNightWalkTitle,
+    title: 'Lantern Night Walk',
     placeId: 'hoi_an',
+    locationLabel: 'Hội An Ancient Town',
     priceVnd: 150000,
     startMinutes: [1080, 1140, 1200],
     maxGuests: 8,
   );
 
+  static const hanoiCityWalk = BookableExperience(
+    id: 'hanoi_city_walk',
+    title: 'Hanoi City Walk',
+    placeId: 'ho_guom',
+    locationLabel: 'Hồ Hoàn Kiếm, Hanoi',
+    priceVnd: 250000,
+    startMinutes: [480, 540, 840],
+    maxGuests: 8,
+  );
+
+  static const all = [haLongCruise, lanternNightWalk, hanoiCityWalk];
+
   static BookableExperience? find(String id) =>
-      id == lanternNightWalk.id ? lanternNightWalk : null;
+      all.where((offer) => offer.id == id).firstOrNull;
 
   final String id;
   final String title;
   final String placeId;
+  final String locationLabel;
   final int priceVnd;
   final List<int> startMinutes;
   final int maxGuests;

@@ -72,21 +72,20 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
 
   final List<_Experience> _experiences = const <_Experience>[
     _Experience(
-      title: 'Ha Long Cruise',
+      offer: BookableExperience.haLongCruise,
       subtitle: 'Wake up among limestone islands',
       duration: '2 days',
       image: 'assets/images/halong.jpg',
     ),
     //mỗi trải nghiệm có tên, mô tả, thời lượng và ảnh
     _Experience(
-      title: BookableExperience.lanternNightWalkTitle,
       offer: BookableExperience.lanternNightWalk,
       subtitle: 'A calm evening in Hoi An',
       duration: '3 hours',
       image: 'assets/images/hoian.jpg',
     ),
     _Experience(
-      title: 'Hanoi City Walk',
+      offer: BookableExperience.hanoiCityWalk,
       subtitle: 'Food, history and hidden corners',
       duration: '4 hours',
       image: 'assets/images/hanoi.jpg',
@@ -491,30 +490,28 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                   ],
                 ),
                 const SizedBox(height: 18),
-                if (offer != null) ...[
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      navigator.push(MaterialPageRoute<void>(
-                        builder: (_) => ChangeNotifierProvider.value(
-                          value: data,
-                          child: ExperienceBookingScreen(offer: offer),
-                        ),
-                      ));
-                    },
-                    icon: const Icon(Icons.confirmation_number_outlined),
-                    label: const Text('Book tickets'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _primary,
-                      minimumSize: const Size.fromHeight(52),
-                    ),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    navigator.push(MaterialPageRoute<void>(
+                      builder: (_) => ChangeNotifierProvider.value(
+                        value: data,
+                        child: ExperienceBookingScreen(offer: offer),
+                      ),
+                    ));
+                  },
+                  icon: const Icon(Icons.confirmation_number_outlined),
+                  label: const Text('Book tickets'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _primary,
+                    minimumSize: const Size.fromHeight(52),
                   ),
-                  const SizedBox(height: 8),
-                ],
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: () {
                     Navigator.pop(context); //đóng bảng hiện tại
-                    navigation.openPlanner((title: item.title, target: offer == null ? null : placeRef(offer.placeId)));
+                    navigation.openPlanner((title: item.title, target: placeRef(offer.placeId)));
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _primary,
@@ -1432,17 +1429,16 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
 }
 
 class _Experience {
-  final String title;
   final String subtitle;
   final String duration;
   final String image;
-  final BookableExperience? offer;
+  final BookableExperience offer;
+  String get title => offer.title;
 
   const _Experience({
-    required this.title,
     required this.subtitle,
     required this.duration,
     required this.image,
-    this.offer,
+    required this.offer,
   });
 }
