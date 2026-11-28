@@ -372,11 +372,6 @@ class _VietQrCheckout extends StatelessWidget {
                   ),
                 const SizedBox(height: 12),
                 SelectableText(checkout.id),
-                const SizedBox(height: 8),
-                const Text(
-                  'Demo booking. Do not transfer money. Check status confirms the booking without verifying a payment.',
-                  textAlign: TextAlign.center,
-                ),
               ],
             ),
           ),
