@@ -1,13 +1,13 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/models/experience_booking.dart';
 import '../../core/providers/travel_data.dart';
 import 'my_tickets_screen.dart';
+import 'vietqr_recipient.dart';
 
 const _brandGreen = Color(0xFF0F4C3A);
 
@@ -23,9 +23,14 @@ String _newBookingCode() {
 }
 
 class ExperienceBookingScreen extends StatefulWidget {
-  const ExperienceBookingScreen({super.key, required this.offer});
+  const ExperienceBookingScreen({
+    super.key,
+    required this.offer,
+    this.recipient = const VietQrRecipient.fromEnvironment(),
+  });
 
   final BookableExperience offer;
+  final VietQrRecipient recipient;
 
   @override
   State<ExperienceBookingScreen> createState() =>
@@ -147,15 +152,16 @@ class _ExperienceBookingScreenState extends State<ExperienceBookingScreen> {
             booking != null
                 ? 'Booking successful'
                 : checkout != null
-                ? 'MoMo demo checkout'
+                ? 'VietQR checkout'
                 : 'Book an experience',
           ),
         ),
         body: SafeArea(
           child: checkout != null
-              ? _DemoQrCheckout(
+              ? _VietQrCheckout(
                   checkout: checkout,
                   offer: offer,
+                  recipient: widget.recipient,
                   saving: _saving,
                   error: _error,
                   onCheckStatus: () => _confirmDemoCheckout(checkout),
@@ -288,10 +294,11 @@ class _ExperienceBookingScreenState extends State<ExperienceBookingScreen> {
   }
 }
 
-class _DemoQrCheckout extends StatelessWidget {
-  const _DemoQrCheckout({
+class _VietQrCheckout extends StatelessWidget {
+  const _VietQrCheckout({
     required this.checkout,
     required this.offer,
+    required this.recipient,
     required this.saving,
     required this.error,
     required this.onCheckStatus,
@@ -300,6 +307,7 @@ class _DemoQrCheckout extends StatelessWidget {
 
   final _Checkout checkout;
   final BookableExperience offer;
+  final VietQrRecipient recipient;
   final bool saving;
   final String? error;
   final VoidCallback onCheckStatus;
@@ -309,11 +317,10 @@ class _DemoQrCheckout extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final total = offer.priceVnd * checkout.guests;
-    final qrData = jsonEncode({
-      'type': 'vietnam_explorer_demo_checkout',
-      'reference': checkout.id,
-      'amount_vnd': total,
-    });
+    final qrImage = recipient.qrImage(
+      amountVnd: total,
+      bookingReference: checkout.id,
+    );
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -331,28 +338,43 @@ class _DemoQrCheckout extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                Text('MoMo QR · Demo', style: theme.textTheme.titleMedium),
+                Text('VietQR', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text(
                   formatTicketVnd(total),
                   style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 212),
-                  child: Semantics(
-                    label: 'Demo checkout QR code',
-                    child: QrImageView(
-                      data: qrData,
-                      backgroundColor: Colors.white,
+                if (qrImage != null)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 230),
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: SvgPicture.network(
+                        qrImage.toString(),
+                        width: 230,
+                        height: 230,
+                        semanticsLabel: 'VietQR bank transfer code',
+                        placeholderBuilder: (_) =>
+                            const Center(child: Text('Loading VietQR…')),
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Text(
+                            'Could not load VietQR. Check your connection.',
+                          ),
+                        ),
+                      ),
                     ),
+                  )
+                else
+                  const Text(
+                    'VietQR is not configured for this build.',
+                    textAlign: TextAlign.center,
                   ),
-                ),
                 const SizedBox(height: 12),
                 SelectableText(checkout.id),
                 const SizedBox(height: 8),
                 const Text(
-                  'No scan or money transfer is needed. Check status to confirm your booking.',
+                  'Demo booking. Do not transfer money. Check status confirms the booking without verifying a payment.',
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -365,7 +387,7 @@ class _DemoQrCheckout extends StatelessWidget {
         ],
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: saving ? null : onCheckStatus,
+          onPressed: saving || qrImage == null ? null : onCheckStatus,
           child: Text(saving ? 'Confirming…' : 'Check status'),
         ),
         const SizedBox(height: 8),
@@ -401,7 +423,7 @@ class _PaymentSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Confirm in the app. No money will be transferred.'),
+          const Text('Demo booking. No transfer is required.'),
         ],
       ),
     ),
