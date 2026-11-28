@@ -54,6 +54,10 @@ class PassportScreen extends StatelessWidget {
                   placeName: place.name,
                   province: place.province,
                   imageUrl: place.imageUrl,
+                  fallbackAsset: switch (place.destinationId) {
+                    final String id => data.destination(id)?.image,
+                    null => null,
+                  },
                   visitedDate: data.visits[place.id],
                   isUnlocked: data.visits.containsKey(place.id),
                 ),
