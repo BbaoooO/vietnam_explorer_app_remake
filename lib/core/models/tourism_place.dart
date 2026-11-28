@@ -4,7 +4,6 @@ class TourismPlace {
   final String id;
   final String? destinationId;
   final String name;
-  // Nhãn khu vực
   final String province;
   final String region;
   final String category;
@@ -34,15 +33,42 @@ class TourismPlace {
     this.coordinateNote = '',
   });
 
-  String get imageUrl => imageFile.isEmpty
-      ? ''
-      : Uri.https(
-          'commons.wikimedia.org',
-          '/wiki/Special:FilePath/$imageFile',
-          {'width': '960'},
-        ).toString();
+  bool get hasImage => imageFile.trim().isNotEmpty;
 
-  String get imageSourceUrl => imageFile.isEmpty
-      ? ''
-      : Uri.https('commons.wikimedia.org', '/wiki/File:$imageFile').toString();
+  String get normalizedImageFile {
+    return imageFile
+        .trim()
+        .replaceFirst(RegExp(r'^File:', caseSensitive: false), '')
+        .replaceAll(' ', '_');
+  }
+
+  String imageUrlForWidth(int width) {
+    if (!hasImage) return '';
+
+    return Uri.https(
+      'commons.wikimedia.org',
+      '/wiki/Special:FilePath/$normalizedImageFile',
+      {'width': width.toString()},
+    ).toString();
+  }
+
+  String get imageUrl => imageUrlForWidth(800);
+
+  String get smallImageUrl => imageUrlForWidth(400);
+
+  String get imageSourceUrl {
+    if (!hasImage) return '';
+
+    return Uri.https(
+      'commons.wikimedia.org',
+      '/wiki/File:$normalizedImageFile',
+    ).toString();
+  }
+
+  String get imageCredit {
+    return [
+      imageAuthor.trim(),
+      imageLicense.trim(),
+    ].where((value) => value.isNotEmpty).join(' · ');
+  }
 }
