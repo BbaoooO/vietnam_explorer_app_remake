@@ -17,7 +17,7 @@ import '../booking/experience_booking_screen.dart';
 class HomeDiscoverScreen extends StatefulWidget
 //Home kế thừa StatefulWidget vì màn hình có trạng thái thay đổi: từ khóa
 //bộ lọc, ảnh hiện tại, yêu thích
-{
+    {
   const HomeDiscoverScreen({super.key});
   //constructor tạo màn hinhf, super.key truyền lên key lớp cha,
   //key hỗ trọ Flutter nhận diện Widget khi cập nhật cây giao diện, constructor const khong có nghĩa trạng thái màn hình không thay đổi
@@ -25,7 +25,7 @@ class HomeDiscoverScreen extends StatefulWidget
   State<HomeDiscoverScreen> createState() => _HomeDiscoverScreenState();//createState() tạo đối tượng giữ trạng thái cho Home
 }
 class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này chứa dữ liệu trạng thái, các hàm xử lý và hàm build()
-{
+    {
   // màu sắc, controller và biến trang thái
   // Các màu dưới đây tự đổi theo Light/Dark mode.
   bool get _dark => Theme.of(context).brightness == Brightness.dark;
@@ -70,6 +70,112 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
 
   List<Destination> get _destinations => context.read<TravelData>().destinations;
 
+  // Chỉ Việt hóa tên ở màn hình Discover; không đổi dữ liệu/mã dùng chung.
+  static const Map<String, String> _vietnameseNames = <String, String>{
+    'hanoi': 'Hà Nội',
+    'ha-noi': 'Hà Nội',
+    'halong': 'Vịnh Hạ Long',
+    'ha-long': 'Vịnh Hạ Long',
+    'hoian': 'Hội An',
+    'hoi-an': 'Hội An',
+    'sapa': 'Sa Pa',
+    'sa-pa': 'Sa Pa',
+    'ninhbinh': 'Ninh Bình',
+    'ninh-binh': 'Ninh Bình',
+    'hagiang': 'Hà Giang',
+    'ha-giang': 'Hà Giang',
+    'laocai': 'Lào Cai',
+    'lao-cai': 'Lào Cai',
+    'hue': 'Huế',
+    'danang': 'Đà Nẵng',
+    'da-nang': 'Đà Nẵng',
+    'dalat': 'Đà Lạt',
+    'da-lat': 'Đà Lạt',
+    'hochiminh': 'Thành phố Hồ Chí Minh',
+    'ho-chi-minh': 'Thành phố Hồ Chí Minh',
+    'hcmc': 'Thành phố Hồ Chí Minh',
+    'saigon': 'Thành phố Hồ Chí Minh',
+    'phuquoc': 'Phú Quốc',
+    'phu-quoc': 'Phú Quốc',
+    'cantho': 'Cần Thơ',
+    'can-tho': 'Cần Thơ',
+    'nhatrang': 'Nha Trang',
+    'nha-trang': 'Nha Trang',
+    'quangbinh': 'Quảng Bình',
+    'quang-binh': 'Quảng Bình',
+    'phongnha': 'Phong Nha',
+    'phong-nha': 'Phong Nha',
+    'mocchau': 'Mộc Châu',
+    'moc-chau': 'Mộc Châu',
+    'quynhon': 'Quy Nhơn',
+    'quy-nhon': 'Quy Nhơn',
+    'phuyen': 'Phú Yên',
+    'phu-yen': 'Phú Yên',
+    'vungtau': 'Vũng Tàu',
+    'vung-tau': 'Vũng Tàu',
+    'mekong': 'Đồng bằng sông Cửu Long',
+    'mekong-delta': 'Đồng bằng sông Cửu Long',
+  };
+
+  static const Map<String, String> _englishNameToVietnamese = <String, String>{
+    'hanoi': 'Hà Nội',
+    'ha noi': 'Hà Nội',
+    'ha long': 'Vịnh Hạ Long',
+    'ha long bay': 'Vịnh Hạ Long',
+    'halong bay': 'Vịnh Hạ Long',
+    'hoi an': 'Hội An',
+    'sapa': 'Sa Pa',
+    'sa pa': 'Sa Pa',
+    'ninh binh': 'Ninh Bình',
+    'ha giang': 'Hà Giang',
+    'lao cai': 'Lào Cai',
+    'hue': 'Huế',
+    'da nang': 'Đà Nẵng',
+    'danang': 'Đà Nẵng',
+    'da lat': 'Đà Lạt',
+    'dalat': 'Đà Lạt',
+    'ho chi minh city': 'Thành phố Hồ Chí Minh',
+    'ho chi minh': 'Thành phố Hồ Chí Minh',
+    'saigon': 'Thành phố Hồ Chí Minh',
+    'sai gon': 'Thành phố Hồ Chí Minh',
+    'phu quoc': 'Phú Quốc',
+    'can tho': 'Cần Thơ',
+    'nha trang': 'Nha Trang',
+    'quang binh': 'Quảng Bình',
+    'phong nha': 'Phong Nha',
+    'moc chau': 'Mộc Châu',
+    'quy nhon': 'Quy Nhơn',
+    'phu yen': 'Phú Yên',
+    'vung tau': 'Vũng Tàu',
+    'mekong delta': 'Đồng bằng sông Cửu Long',
+  };
+
+  String _destinationTitle(Destination destination) {
+    return _vietnameseNames[destination.id.toLowerCase()] ??
+        _englishNameToVietnamese[_fold(destination.title).trim()] ??
+        destination.title;
+  }
+
+  // Cho phép đọc "Sài Gòn" khi danh mục đang ghi "Thành phố Hồ Chí Minh".
+  String _destinationSearchText(Destination destination) {
+    final title = _destinationTitle(destination);
+    final aliases = title == 'Thành phố Hồ Chí Minh'
+        ? ' Sài Gòn Sai Gon Hồ Chí Minh Ho Chi Minh City'
+        : title == 'Vịnh Hạ Long'
+        ? ' Hạ Long Ha Long Ha Long Bay'
+        : '';
+    return '$title ${destination.title}$aliases';
+  }
+
+  String _displayLocation(String text) {
+    final normalized = _fold(text).trim();
+    if (normalized == 'ho chi minh city' || normalized == 'ho chi minh') {
+      return 'Thành phố Hồ Chí Minh';
+    }
+    return text;
+  }
+
+
   final List<_Experience> _experiences = const <_Experience>[
     _Experience(
       offer: BookableExperience.haLongCruise,
@@ -96,8 +202,8 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
   static const List<String> _featuredIds = <String>['halong', 'hoian', 'sapa'];
 
   List<Destination> get _featured =>
-  //get__featured getter trả về danh sách địa điểm nổi bật
-      _featuredIds.map((id) => _destinations.firstWhere((d) => d.id == id)).toList();
+      //get__featured getter trả về danh sách địa điểm nổi bật
+  _featuredIds.map((id) => _destinations.firstWhere((d) => d.id == id)).toList();
 //_featuredIds.map duyệt tùng mã và biến mã thành một đối tượng địa điểm
   //firstWhere (....) tìm địa đầu tiên có d.id ==id
   //toList: chuyền kết quả thành list
@@ -113,7 +219,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
       final regionMatch = _selectedRegion == 'All' || item.region == _selectedRegion;
       //địa điểm đạt điều kiện khu vực nếu: Chọn All hoặc khu vực địa điểm trùng khu vực đã chọn
       final queryMatch = q.isEmpty ||
-          _fold(item.title).contains(q) ||
+          _fold(_destinationSearchText(item)).contains(q) ||
           _fold(item.subtitle).contains(q) ||
           _fold(item.region).contains(q);
       //đạt điều kiện tìm kiếm nếu từ khóa rỗng hoặc xuất hiện trong ít nhất 1 trường: tên, mô tả ngắn, khu vực
@@ -232,6 +338,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
         );
         setState(() => _query = result.recognizedWords);
       },
+      localeId: 'vi_VN',
       listenFor: const Duration(seconds: 15),
       pauseFor: const Duration(seconds: 3),
       listenOptions: stt.SpeechListenOptions(
@@ -323,7 +430,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.title,
+                            _destinationTitle(item),
                             style: TextStyle(
                               color: _text,
                               fontSize: 26,
@@ -411,7 +518,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                 ),
                 if (places.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text('Places in ${item.title}', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Places in ${_destinationTitle(item)}', style: Theme.of(context).textTheme.titleMedium),
                   for (final place in places)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -687,12 +794,14 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          _locationLabel,
-                          maxLines: 1,
+                          _displayLocation(_locationLabel),
+                          maxLines: 2,
+                          softWrap: true,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: _text,
-                            fontSize: _local != null ? 17 : 14,
+                            height: 1.15,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.2,
                           ),
@@ -767,7 +876,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
       child: TextField //ô nhập dữ liệu
-       (
+        (
         controller: _searchController, //controller liên kết nội dung nhập với controller
         textInputAction: TextInputAction.search,
         //gợi ý nút search trên bàn phím,không tự triển khai thuật toán tìm kiếm
@@ -779,13 +888,13 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
           prefixIcon: Icon(Icons.search_rounded, color: _primary),
           suffixIcon: (_query.isEmpty || _listening)
               ? IconButton(
-                  tooltip: _listening ? 'Stop listening' : 'Voice search',
-                  onPressed: _toggleVoice,
-                  icon: Icon(
-                    _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                    color: _listening ? _stamp : _primary,
-                  ),
-                )
+            tooltip: _listening ? 'Stop listening' : 'Voice search',
+            onPressed: _toggleVoice,
+            icon: Icon(
+              _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+              color: _listening ? _stamp : _primary,
+            ),
+          )
               : IconButton(
             onPressed: () {
               _searchController.clear();
@@ -923,7 +1032,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.title,
+                            _destinationTitle(item),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1084,7 +1193,7 @@ class _HomeDiscoverScreenState extends State<HomeDiscoverScreen> //lớp này ch
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    item.title,
+                    _destinationTitle(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
