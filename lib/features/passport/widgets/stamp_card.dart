@@ -7,11 +7,43 @@ class StampCard extends StatelessWidget {
 
   const StampCard({super.key, required this.stamp});
 
+  Widget _background() {
+    const placeholder = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF547B6A), Color(0xFF254C3F)],
+        ),
+      ),
+    );
+    final asset = stamp.fallbackAsset;
+    final fallback = asset == null || asset.isEmpty
+        ? placeholder
+        : Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => placeholder,
+          );
+    if (stamp.imageUrl.isEmpty) return fallback;
+    return Image.network(
+      stamp.imageUrl,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locked = !stamp.isUnlocked;
+    final background = _background();
     final date = stamp.visitedDate;
-    final formattedDate = date == null ? '' : '${date.day}/${date.month}/${date.year}';
+    final formattedDate = date == null
+        ? ''
+        : '${date.day}/${date.month}/${date.year}';
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -34,7 +66,7 @@ class StampCard extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: const Text('Close'),
-                )
+                ),
               ],
             ),
           );
@@ -54,19 +86,16 @@ class StampCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColorFiltered(
-                colorFilter: locked
-                    ? const ColorFilter.mode(Colors.grey, BlendMode.saturation)
-                    : const ColorFilter.mode(
-                    Colors.transparent, BlendMode.multiply),
-                child: stamp.imageUrl.isEmpty
-                    ? const ColoredBox(color: Color(0xFF536C62))
-                    : Image.network(
-                        stamp.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF536C62)),
-                      ),
-              ),
+              if (locked)
+                ColorFiltered(
+                  colorFilter: const ColorFilter.mode(
+                    Colors.grey,
+                    BlendMode.saturation,
+                  ),
+                  child: background,
+                )
+              else
+                background,
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -74,7 +103,7 @@ class StampCard extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      Colors.black.withOpacity(0.75),
+                      Colors.black.withValues(alpha: 0.75),
                     ],
                     stops: const [0.4, 1.0],
                   ),
@@ -82,8 +111,11 @@ class StampCard extends StatelessWidget {
               ),
               if (locked)
                 const Center(
-                  child:
-                  Icon(Icons.lock_outline, color: Colors.white70, size: 32),
+                  child: Icon(
+                    Icons.lock_outline,
+                    color: Colors.white70,
+                    size: 32,
+                  ),
                 ),
               Positioned(
                 left: 10,
@@ -97,26 +129,34 @@ class StampCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
                     ),
                     Text(
                       stamp.province,
                       style: TextStyle(
-                          color: Colors.white.withOpacity(0.8), fontSize: 11),
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 11,
+                      ),
                     ),
                     if (!locked && date != null) ...[
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.check_circle,
-                              color: AppTheme.secondaryColor, size: 13),
+                          const Icon(
+                            Icons.check_circle,
+                            color: AppTheme.secondaryColor,
+                            size: 13,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            '$formattedDate',
+                            formattedDate,
                             style: const TextStyle(
-                                color: Color(0xFFFCE9A8), fontSize: 10),
+                              color: Color(0xFFFCE9A8),
+                              fontSize: 10,
+                            ),
                           ),
                         ],
                       ),
